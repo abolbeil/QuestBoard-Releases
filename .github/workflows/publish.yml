@@ -29,7 +29,13 @@ jobs:
             echo
             echo "If Windows SmartScreen warns you, click *More info* → *Run anyway* (the app isn't code-signed yet). SHA-256 checksums are in \`SHA256SUMS.txt\`."
           } > notes.md
-          gh release create "v$V" release/* --repo "$GITHUB_REPOSITORY" --title "QuestBoard $V" --notes-file notes.md --target main
+          if gh release view "v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # a rebuild of an existing version: replace its files and notes
+            gh release upload "v$V" release/* --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "v$V" --notes-file notes.md --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "v$V" release/* --repo "$GITHUB_REPOSITORY" --title "QuestBoard $V" --notes-file notes.md --target main
+          fi
       - name: Remove hand-over branch
         if: always()
         run: git push origin --delete "${GITHUB_REF_NAME}"
